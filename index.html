@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEON BREAKER</title>
+
+  <!-- PWA / モバイルアプリ設定 -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#00f5ff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NeonBreaker" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+
+  <style>
+    :root {
+      --bg-dark: #070913;
+      --panel-bg: rgba(13, 18, 36, 0.82);
+      --neon-cyan: #00f5ff;
+      --neon-pink: #ff2a85;
+      --neon-purple: #a855f7;
+      --neon-yellow: #fde047;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at top, #111836 0%, var(--bg-dark) 70%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 520px;
+      height: 100%;
+      max-height: 860px;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 10px;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 1px solid rgba(0, 245, 255, 0.25);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 0 0 20px rgba(0, 245, 255, 0.08);
+    }
+
+    .hud-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .hud-label {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .hud-value {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 10px rgba(0, 245, 255, 0.5);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-value.combo {
+      color: var(--neon-pink);
+      text-shadow: 0 0 10px rgba(255, 42, 133, 0.6);
+    }
+
+    .hud-value.best {
+      color: var(--neon-yellow);
+      text-shadow: 0 0 10px rgba(253, 224, 71, 0.5);
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1.5px solid rgba(0, 245, 255, 0.35);
+      box-shadow: 0 0 30px rgba(0, 245, 255, 0.12), inset 0 0 30px rgba(0, 0, 0, 0.65);
+      background: #05070f;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 7, 15, 0.82);
+      backdrop-filter: blur(5px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 14px;
+      transition: opacity 0.2s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .title {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      margin: 0;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple), var(--neon-pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 14px rgba(0, 245, 255, 0.35));
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.6;
+      max-width: 340px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+      color: #05070f;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 28px;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(0, 245, 255, 0.45);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.96);
+    }
+
+    .controls-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-sub {
+      flex: 1;
+      background: var(--panel-bg);
+      color: var(--text-main);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-sub:active {
+      background: rgba(30, 41, 59, 0.9);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <div class="hud">
+      <div class="hud-item">
+        <span class="hud-label">SCORE</span>
+        <span id="scoreVal" class="hud-value">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">COMBO</span>
+        <span id="comboVal" class="hud-value combo">x1</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">LIVES</span>
+        <span id="livesVal" class="hud-value">3</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">BEST</span>
+        <span id="bestVal" class="hud-value best">0</span>
+      </div>
+    </div>
+
+    <div class="canvas-wrapper">
+      <canvas id="gameCanvas"></canvas>
+
+      <div id="overlay" class="overlay">
+        <h1 id="overlayTitle" class="title">NEON BREAKER</h1>
+        <p id="overlayDesc" class="subtitle">
+          マウスまたは左右キー・タッチでパドルを操作し、全ブロックを破壊しよう！<br />
+          連続ヒットでコンボ倍率アップ、アイテムでマルチボールやパドル拡大が発生。
+        </p>
+        <button id="startBtn" class="btn-primary">START GAME</button>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <button id="soundBtn" class="btn-sub">SOUND: ON</button>
+      <button id="restartBtn" class="btn-sub">RESTART</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const scoreEl = document.getElementById('scoreVal');
+      const comboEl = document.getElementById('comboVal');
+      const livesEl = document.getElementById('livesVal');
+      const bestEl = document.getElementById('bestVal');
+      const overlay = document.getElementById('overlay');
+      const overlayTitle = document.getElementById('overlayTitle');
+      const overlayDesc = document.getElementById('overlayDesc');
+      const startBtn = document.getElementById('startBtn');
+      const soundBtn = document.getElementById('soundBtn');
+      const restartBtn = document.getElementById('restartBtn');
+
+      const BEST_KEY = 'neon_breaker_best_v1';
+      let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
+      bestEl.textContent = bestScore.toLocaleString();
+
+      // Web Audio API シンセ効果音
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function playTone(freq, duration = 0.08, type = 'sine', gainVal = 0.08) {
+        if (!soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (_) {}
+      }
+
+      // 論理キャンバスサイズ
+      const W = 480;
+      const H = 680;
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      const COLORS = ['#00f5ff', '#38bdf8', '#a855f7', '#ff2a85', '#fde047'];
+
+      let state = 'idle'; // 'idle' | 'playing' | 'gameover' | 'clear'
+      let score = 0;
+      let combo = 1;
+      let lives = 3;
+      let stage = 1;
+
+      const paddle = {
+        w: 96,
+        baseW: 96,
+        h: 14,
+        x: W / 2 - 48,
+        y: H - 46,
+        speed: 8.5,
+        wideTimer: 0
+      };
+
+      let balls = [];
+      let bricks = [];
+      let particles = [];
+      let powerups = [];
+      const keys = { left: false, right: false };
+
+      function createBall(x = W / 2, y = paddle.y - 14, vx = 3.6, vy = -5.2) {
+        return { x, y, vx, vy, r: 7 };
+      }
+
+      function createBricks(currentStage = 1) {
+        const list = [];
+        const rows = Math.min(5 + currentStage, 8);
+        const cols = 7;
+        const marginX = 22;
+        const gap = 8;
+        const topOffset = 64;
+        const brickW = (W - marginX * 2 - gap * (cols - 1)) / cols;
+        const brickH = 22;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const hp = r === 0 && currentStage > 1 ? 2 : 1;
+            list.push({
+              x: marginX + c * (brickW + gap),
+              y: topOffset + r * (brickH + gap),
+              w: brickW,
+              h: brickH,
+              hp,
+              color: COLORS[r % COLORS.length],
+              alive: true
+            });
+          }
+        }
+        return list;
+      }
+
+      function spawnParticles(x, y, color, count = 12) {
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const spd = 1.5 + Math.random() * 4;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd,
+            life: 1,
+            decay: 0.025 + Math.random() * 0.02,
+            size: 2.5 + Math.random() * 2.5,
+            color
+          });
+        }
+      }
+
+      function spawnPowerup(x, y) {
+        if (Math.random() > 0.24) return;
+        const types = ['multi', 'wide', 'bonus'];
+        const type = types[Math.floor(Math.random() * types.length)];
+        powerups.push({ x, y, vy: 2.6, r: 11, type });
+      }
+
+      function updateHUD() {
+        scoreEl.textContent = score.toLocaleString();
+        comboEl.textContent = `x${combo}`;
+        livesEl.textContent = lives;
+        if (score > bestScore) {
+          bestScore = score;
+          localStorage.setItem(BEST_KEY, String(bestScore));
+          bestEl.textContent = bestScore.toLocaleString();
+        }
+      }
+
+      function initGame(fullReset = true) {
+        if (fullReset) {
+          score = 0;
+          combo = 1;
+          lives = 3;
+          stage = 1;
+        }
+        paddle.w = paddle.baseW;
+        paddle.wideTimer = 0;
+        paddle.x = W / 2 - paddle.w / 2;
+        const angle = (Math.random() * 0.6 - 0.3);
+        const speed = 5.6 + Math.min(stage * 0.35, 2.2);
+        balls = [createBall(W / 2, paddle.y - 16, Math.sin(angle) * speed, -Math.cos(angle) * speed)];
+        bricks = createBricks(stage);
+        particles = [];
+        powerups = [];
+        updateHUD();
+      }
+
+      function startGame() {
+        initGame(true);
+        state = 'playing';
+        overlay.classList.add('hidden');
+        playTone(520, 0.12, 'triangle', 0.09);
+      }
+
+      function showEndOverlay(title, desc) {
+        state = 'gameover';
+        overlayTitle.textContent = title;
+        overlayDesc.innerHTML = desc;
+        startBtn.textContent = 'PLAY AGAIN';
+        overlay.classList.remove('hidden');
+      }
+
+      // 操作イベント
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+      });
+
+      function movePaddleToClientX(clientX) {
+        const rect = canvas.getBoundingClientRect();
+        const relX = ((clientX - rect.left) / rect.width) * W;
+        paddle.x = Math.max(8, Math.min(W - paddle.w - 8, relX - paddle.w / 2));
+      }
+
+      canvas.addEventListener('mousemove', (e) => {
+        if (state === 'playing') movePaddleToClientX(e.clientX);
+      });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (state === 'playing' && e.touches[0]) {
+          movePaddleToClientX(e.touches[0].clientX);
+        }
+      }, { passive: true });
+
+      startBtn.addEventListener('click', startGame);
+      restartBtn.addEventListener('click', startGame);
+
+      soundBtn.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        soundBtn.textContent = soundEnabled ? 'SOUND: ON' : 'SOUND: OFF';
+        if (soundEnabled) playTone(660, 0.08, 'sine', 0.07);
+      });
+
+      function update() {
+        if (state !== 'playing') return;
+
+        if (keys.left) paddle.x -= paddle.speed;
+        if (keys.right) paddle.x += paddle.speed;
+        paddle.x = Math.max(8, Math.min(W - paddle.w - 8, paddle.x));
+
+        if (paddle.wideTimer > 0) {
+          paddle.wideTimer--;
+          if (paddle.wideTimer === 0) {
+            paddle.w = paddle.baseW;
+          }
+        }
+
+        // ボール更新
+        for (let i = balls.length - 1; i >= 0; i--) {
+          const b = balls[i];
+          b.x += b.vx;
+          b.y += b.vy;
+
+          // 左右・上壁
+          if (b.x - b.r < 0) {
+            b.x = b.r;
+            b.vx = Math.abs(b.vx);
+            playTone(300, 0.04, 'sine', 0.05);
+          } else if (b.x + b.r > W) {
+            b.x = W - b.r;
+            b.vx = -Math.abs(b.vx);
+            playTone(300, 0.04, 'sine', 0.05);
+          }
+
+          if (b.y - b.r < 0) {
+            b.y = b.r;
+            b.vy = Math.abs(b.vy);
+            playTone(320, 0.04, 'sine', 0.05);
+          }
+
+          // パドル衝突
+          if (
+            b.vy > 0 &&
+            b.y + b.r >= paddle.y &&
+            b.y - b.r <= paddle.y + paddle.h &&
+            b.x >= paddle.x &&
+            b.x <= paddle.x + paddle.w
+          ) {
+            const hitPos = (b.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2);
+            const speed = Math.min(Math.hypot(b.vx, b.vy) * 1.02, 9.5);
+            const bounceAngle = hitPos * (Math.PI / 3);
+            b.vx = Math.sin(bounceAngle) * speed;
+            b.vy = -Math.cos(bounceAngle) * speed;
+            b.y = paddle.y - b.r;
+            combo = 1;
+            updateHUD();
+            playTone(440, 0.06, 'triangle', 0.07);
+          }
+
+          // ブロック衝突
+          for (const br of bricks) {
+            if (!br.alive) continue;
+            if (
+              b.x + b.r > br.x &&
+              b.x - b.r < br.x + br.w &&
+              b.y + b.r > br.y &&
+              b.y - b.r < br.y + br.h
+            ) {
+              br.hp--;
+              b.vy = -b.vy;
+              if (br.hp <= 0) {
+                br.alive = false;
+                score += 100 * combo;
+                combo = Math.min(combo + 1, 12);
+                updateHUD();
+                spawnParticles(br.x + br.w / 2, br.y + br.h / 2, br.color, 14);
+                spawnPowerup(br.x + br.w / 2, br.y + br.h / 2);
+                playTone(420 + combo * 45, 0.08, 'sawtooth', 0.06);
+              } else {
+                score += 30 * combo;
+                updateHUD();
+                spawnParticles(b.x, b.y, br.color, 6);
+                playTone(360, 0.05, 'square', 0.04);
+              }
+              break;
+            }
+          }
+
+          // 落下判定
+          if (b.y - b.r > H) {
+            balls.splice(i, 1);
+          }
+        }
+
+        if (balls.length === 0) {
+          lives--;
+          combo = 1;
+          updateHUD();
+          playTone(180, 0.25, 'sawtooth', 0.09);
+
+          if (lives <= 0) {
+            showEndOverlay(
+              'GAME OVER',
+              `最終スコア: <strong>${score.toLocaleString()}</strong><br />ハイスコア: <strong>${bestScore.toLocaleString()}</strong>`
+            );
+            return;
+          } else {
+            paddle.w = paddle.baseW;
+            paddle.wideTimer = 0;
+            balls = [createBall(paddle.x + paddle.w / 2, paddle.y - 16, 3.6, -5.2)];
+          }
+        }
+
+        // パワーアップ更新
+        for (let i = powerups.length - 1; i >= 0; i--) {
+          const p = powerups[i];
+          p.y += p.vy;
+
+          if (
+            p.y + p.r >= paddle.y &&
+            p.y - p.r <= paddle.y + paddle.h &&
+            p.x + p.r >= paddle.x &&
+            p.x - p.r <= paddle.x + paddle.w
+          ) {
+            playTone(780, 0.12, 'sine', 0.08);
+            if (p.type === 'multi' && balls.length < 5) {
+              const base = balls[0] || createBall();
+              balls.push(createBall(base.x, base.y, -base.vx || 3.5, base.vy));
+            } else if (p.type === 'wide') {
+              paddle.w = Math.min(paddle.baseW * 1.45, 150);
+              paddle.wideTimer = 600;
+            } else if (p.type === 'bonus') {
+              score += 500 * combo;
+              updateHUD();
+            }
+            powerups.splice(i, 1);
+            continue;
+          }
+
+          if (p.y - p.r > H) {
+            powerups.splice(i, 1);
+          }
+        }
+
+        // パーティクル更新
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          pt.life -= pt.decay;
+          if (pt.life <= 0) particles.splice(i, 1);
+        }
+
+        // ステージクリア判定
+        if (bricks.every((br) => !br.alive)) {
+          stage++;
+          score += 1000;
+          updateHUD();
+          playTone(880, 0.2, 'triangle', 0.09);
+          initGame(false);
+        }
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+
+        // 背景グリッド
+        ctx.strokeStyle = 'rgba(0, 245, 255, 0.05)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= W; x += 32) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, H);
+          ctx.stroke();
+        }
+        for (let y = 0; y <= H; y += 32) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(W, y);
+          ctx.stroke();
+        }
+
+        // ブロック描画
+        for (const br of bricks) {
+          if (!br.alive) continue;
+          ctx.save();
+          ctx.fillStyle = br.color;
+          ctx.shadowColor = br.color;
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.roundRect(br.x, br.y, br.w, br.h, 5);
+          ctx.fill();
+          if (br.hp > 1) {
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // パワーアップ描画
+        for (const p of powerups) {
+          ctx.save();
+          const color = p.type === 'multi' ? '#ff2a85' : p.type === 'wide' ? '#00f5ff' : '#fde047';
+          ctx.fillStyle = color;
+          ctx.shadowColor = color;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#05070f';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(p.type === 'multi' ? 'M' : p.type === 'wide' ? 'W' : '+', p.x, p.y + 0.5);
+          ctx.restore();
+        }
+
+        // パドル描画
+        ctx.save();
+        ctx.fillStyle = '#00f5ff';
+ 
