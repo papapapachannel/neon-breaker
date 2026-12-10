@@ -1,1 +1,16 @@
-
+{
+  "name": "NEON BREAKER",
+  "short_name": "NEON BREAKER",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#070913",
+  "theme_color": "#00f5ff",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%23070913'/%3E%3Ccircle cx='256' cy='220' r='55' fill='%2300f5ff'/%3E%3Crect x='136' y='350' width='240' height='36' rx='18' fill='%23ff007f'/%3E%3C/svg%3E",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
